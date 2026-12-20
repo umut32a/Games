@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Snake</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Snake">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#141a30">
@@ -28,7 +31,7 @@
 <body>
 <div id="wrap">
   <header>
-    <a href="../../">‹ Spiele</a>
+    <b style="font-size:18px">🐍 Snake</b>
     <div class="score">Punkte <b id="score">0</b> &nbsp; Rekord <b id="best">0</b></div>
   </header>
   <div id="stage">
@@ -129,6 +132,7 @@ addEventListener("keydown", e => {
 });
 
 reset(); resize();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
 </body>
 </html>

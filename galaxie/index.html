@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Wortgalaxie</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wortgalaxie">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#070b1a">
+<style>
+:root{
+  --bg:#070b1a;--panel:#0f1530;--panel2:#151d3d;--line:#ffffff17;--text:#eef1ff;--mute:#8d97c4;
+  --c0:#4cc9ff;--c1:#ff5fd2;--c2:#ffc94d;--hot:#3ee08f;--warm:#ffb84d;--cold:#ff6b7a;
+  --vh:100vh;--vt:0px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{position:fixed;left:0;right:0;top:var(--vt);height:var(--vh);display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) 0 0}
+/* Kopf */
+header{display:flex;align-items:center;gap:6px;padding:8px 12px 4px}
+.brand{flex:1;min-width:0}
+.brand h1{margin:0;font-size:19px;letter-spacing:.2px;font-weight:700}
+.brand .sub{font-size:12px;color:var(--mute);margin-top:1px}
+.ib{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);font-size:17px}
+.ib:active{transform:scale(.94)}
+/* Ziel-Chips */
+#chips{display:flex;gap:6px;padding:6px 12px 2px;overflow-x:auto;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:12px;background:var(--panel);
+  border:1px solid var(--line);font-size:13px;white-space:nowrap}
+.chip .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c);box-shadow:0 0 10px var(--c)}
+.chip .lbl{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.chip.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--panel))}
+.chip.done .lbl{color:var(--c)}
+.chip.all{flex:none;--c:#c9d1ff}
+/* Karte */
+#mapwrap{position:relative;flex:1 1 46%;min-height:150px;margin:6px 12px 0;border-radius:18px;overflow:hidden;
+  border:1px solid var(--line);background:radial-gradient(ellipse at center,#0d1432 0%,#060918 75%)}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#maphint{position:absolute;left:10px;bottom:8px;font-size:11px;color:#8d97c4aa;pointer-events:none}
+#recenter{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:10px;background:#0f1530cc;border:1px solid var(--line);
+  font-size:15px;display:none;place-items:center}
+/* Liste */
+#listwrap{flex:1 1 54%;min-height:0;display:flex;flex-direction:column;margin:8px 12px 0}
+#last{flex:none}
+#list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--panel);margin-bottom:5px;border:1px solid transparent}
+.row.lastrow{background:var(--panel2);border-color:#ffffff30}
+.row.flash{animation:flash .9s}
+@keyframes flash{0%,60%{border-color:#fff;background:#2a3566}}
+.row .w{flex:1;min-width:0;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .w small{font-weight:500;color:var(--mute);font-size:11px;margin-left:5px}
+.row .tag{font-size:10px;font-weight:700;color:#0b1024;background:var(--warm);border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:2px}
+.pills{display:flex;gap:4px;flex:none}
+.pill{position:relative;width:54px;height:24px;border-radius:8px;background:#ffffff0d;overflow:hidden;
+  display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:12px;font-variant-numeric:tabular-nums;font-weight:600}
+.pill::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--f);background:var(--h);opacity:.28}
+.pill i{position:absolute;left:5px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--c)}
+.pill span{position:relative}
+.pill.win{background:color-mix(in srgb,var(--c) 30%,transparent)}
+.pill.win::before{display:none}
+.pill.dim{opacity:.45}
+.empty{color:var(--mute);font-size:14px;text-align:center;padding:18px 10px;line-height:1.5}
+/* Eingabe */
+footer{flex:none;padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(transparent,var(--bg) 30%)}
+.meta{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px;padding:0 2px}
+.meta b{color:var(--text)}
+#hintbtn{font-size:13px;font-weight:600;color:var(--warm);padding:4px 8px;border-radius:8px;background:#ffb84d17}
+form{display:flex;gap:8px}
+#inp{flex:1;min-width:0;height:48px;border-radius:14px;border:1px solid #ffffff26;background:var(--panel);color:var(--text);
+  font-size:17px;padding:0 14px;outline:none;-webkit-appearance:none}
+#inp:focus{border-color:#8fa2ff}
+#inp.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#go{height:48px;padding:0 18px;border-radius:14px;background:linear-gradient(135deg,#6f8bff,#b06bff);font-weight:700;font-size:16px;color:#fff}
+#go:active{transform:scale(.96)}
+/* Toast */
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translate(-50%,-20px);opacity:0;
+  background:#1d2650;border:1px solid #ffffff30;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;
+  transition:.25s;pointer-events:none;z-index:50;max-width:88vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+/* Modals */
+.modal{position:fixed;inset:0;background:#02040cb8;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;
+  align-items:flex-end;justify-content:center;z-index:40}
+.modal.on{display:flex}
+.sheet{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:#0e1430;border:1px solid var(--line);border-bottom:0;
+  border-radius:24px 24px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom) + 20px);animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{margin:0 0 6px;font-size:22px}
+.sheet p{color:#c3cae8;line-height:1.5;font-size:15px;margin:8px 0}
+.sheet .x{float:right;width:34px;height:34px;border-radius:50%;background:var(--panel2);font-size:16px}
+.btn{display:block;width:100%;padding:14px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);font-weight:600;font-size:16px;margin-top:10px;text-align:left}
+.btn.primary{background:linear-gradient(135deg,#6f8bff,#b06bff);border:0;text-align:center;color:#fff}
+.btn .d{display:block;font-weight:400;font-size:13px;color:var(--mute);margin-top:2px}
+.btn.cbtn{border-left:4px solid var(--c)}
+/* Anleitung */
+.slide{display:none}
+.slide.on{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateX(12px)}}
+.ill{display:block;width:100%;height:auto;margin:6px 0 4px;border-radius:16px;background:#070b1a;border:1px solid var(--line)}
+.dots{display:flex;gap:6px;justify-content:center;margin:12px 0 0}
+.dots i{width:7px;height:7px;border-radius:50%;background:#ffffff30}
+.dots i.on{background:#fff;width:18px;border-radius:4px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0;font-size:13px}
+.legend span{display:flex;align-items:center;gap:6px;background:var(--panel);padding:6px 10px;border-radius:10px}
+.legend b{width:10px;height:10px;border-radius:3px;display:inline-block}
+/* Statistik */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.stats div{background:var(--panel);border-radius:14px;padding:12px 4px;text-align:center}
+.stats b{display:block;font-size:24px}
+.stats span{font-size:11px;color:var(--mute)}
+.hist .hr{display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0;color:var(--mute)}
+.hist .hr em{font-style:normal;width:52px}
+.hist .bar{height:20px;border-radius:6px;background:#6f8bff;min-width:22px;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:flex-end;padding-right:6px}
+.hist .bar.me{background:var(--hot);color:#062}
+.result{display:flex;gap:8px;margin:14px 0}
+.result div{flex:1;background:var(--panel);border-radius:14px;padding:12px 8px;text-align:center;border-top:3px solid var(--c)}
+.result b{display:block;font-size:17px;color:var(--c);overflow:hidden;text-overflow:ellipsis}
+.result span{font-size:12px;color:var(--mute)}
+.nb{font-size:13px;color:#c3cae8;line-height:1.6;margin:4px 0 10px}
+.nb b{color:var(--c)}
+/* Laden */
+#loading{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:30px}
+#loading img{width:96px;height:96px;border-radius:22px;box-shadow:0 10px 40px #6f8bff40}
+#loading h1{margin:0;font-size:26px}
+#loading p{margin:0;color:var(--mute);font-size:14px}
+.prog{width:220px;height:6px;border-radius:3px;background:#ffffff14;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c0),var(--c1),var(--c2));transition:width .2s}
+</style>
+</head>
+<body>
+<div id="loading">
+  <img src="icon-192.png" alt="">
+  <h1>Wortgalaxie</h1>
+  <div class="prog"><i id="progbar"></i></div>
+  <p id="progtxt">Lade das Wortall …</p>
+</div>
+
+<div id="app">
+  <header>
+    <div class="brand"><h1>Wortgalaxie</h1><div class="sub" id="sub"></div></div>
+    <button class="ib" id="bHelp" aria-label="Anleitung">?</button>
+    <button class="ib" id="bStats" aria-label="Statistik">📊</button>
+    <button class="ib" id="bMenu" aria-label="Menü">☰</button>
+  </header>
+  <div id="chips"></div>
+  <div id="mapwrap">
+    <canvas id="map"></canvas>
+    <button id="recenter" aria-label="Ansicht zurücksetzen">⤢</button>
+    <div id="maphint">Ziehen &amp; zoomen · Stern antippen</div>
+  </div>
+  <div id="listwrap">
+    <div id="last"></div>
+    <div id="list"></div>
+  </div>
+  <footer>
+    <div class="meta"><span>Versuche <b id="nGuess">0</b> · Hinweise <b id="nHint">0</b></span><button id="hintbtn">💡 Hinweis</button></div>
+    <form id="form" autocomplete="off">
+      <input id="inp" placeholder="Wort eingeben …" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24">
+      <button id="go" type="submit">Raten</button>
+    </form>
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<!-- Anleitung -->
+<div class="modal" id="mHelp"><div class="sheet">
+  <button class="x" data-close>✕</button>
+  <div class="slide on">
+    <h2>Drei Wörter. Ein Universum.</h2>
+    <svg class="ill" viewBox="0 0 320 150"><defs>
+      <radialGradient id="g0"><stop offset="0" stop-color="#4cc9ff" stop-opacity=".55"/><stop offset="1" stop-color="#4cc9ff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="g1"><stop offset="0" stop-color="#ff5fd2" stop-opacity=".55"/><stop offset="1" stop-color="#ff5fd2" stop-opacity="0"/></radialGradient>
+      <radialGradient id="g2"><stop offset="0" stop-color="#ffc94d" stop-opacity=".55"/><stop offset="1" stop-color="#ffc94d" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="160" cy="45" r="42" fill="url(#g0)"/><circle cx="225" cy="110" r="42" fill="url(#g1)"/><circle cx="95" cy="110" r="42" fill="url(#g2)"/>
+      <g font-size="22" font-weight="700" text-anchor="middle" fill="#fff"><text x="160" y="53">?</text><text x="225" y="118">?</text><text x="95" y="118">?</text></g>
+    </svg>
+    <p>In der Galaxie sind <b>drei geheime Wörter</b> versteckt: <span style="color:var(--c0)">Blau</span>, <span style="color:var(--c1)">Pink</span> und <span style="color:var(--c2)">Gold</span>. Jedes ist ein leuchtendes Zentrum.</p>
+    <p>Dein Ziel: alle drei finden, mit möglichst wenigen Versuchen.</p>
+  </div>
+  <div class="slide">
+    <h2>Rate nach Bedeutung</h2>
+    <svg class="ill" viewBox="0 0 320 120"><g font-size="14" font-weight="600" fill="#eef1ff">
+      <rect x="16" y="16" width="288" height="40" rx="10" fill="#0f1530"/><text x="30" y="41">Pfote</text>
+      <g transform="translate(140,24)"><rect width="50" height="24" rx="7" fill="#3ee08f44"/><circle cx="8" cy="12" r="3.5" fill="#4cc9ff"/><text x="44" y="17" text-anchor="end" font-size="12">12</text></g>
+      <g transform="translate(196,24)"><rect width="50" height="24" rx="7" fill="#ff6b7a33"/><circle cx="8" cy="12" r="3.5" fill="#ff5fd2"/><text x="44" y="17" text-anchor="end" font-size="12">8340</text></g>
+      <g transform="translate(252,24)"><rect width="46" height="24" rx="7" fill="#ffb84d33"/><circle cx="8" cy="12" r="3.5" fill="#ffc94d"/><text x="40" y="17" text-anchor="end" font-size="12">905</text></g>
+      <text x="30" y="88" font-weight="400" fill="#c3cae8" font-size="13">Platz 1 = gefunden · kleine Zahl = nah dran</text></g>
+    </svg>
+    <p>Jedes Wort bekommt <b>drei Platzierungen</b>: wie nah es inhaltlich an jedem Geheimwort liegt. Es zählt die Bedeutung, nicht die Buchstaben.</p>
+    <div class="legend"><span><b style="background:var(--hot)"></b>Platz 2–300 heiß</span><span><b style="background:var(--warm)"></b>301–1.500 warm</span><span><b style="background:var(--cold)"></b>über 1.500 kalt</span></div>
+  </div>
+  <div class="slide">
+    <h2>Lies die Sternenkarte</h2>
+    <svg class="ill" viewBox="0 0 320 150">
+      <circle cx="160" cy="75" r="56" fill="url(#g0)"/>
+      <g fill="none" stroke="#4cc9ff" stroke-opacity=".35" stroke-dasharray="3 4"><circle cx="160" cy="75" r="18"/><circle cx="160" cy="75" r="38"/><circle cx="160" cy="75" r="62"/></g>
+      <g font-size="9" fill="#8d97c4"><text x="181" y="73">10</text><text x="200" y="73">100</text><text x="224" y="73">1000</text></g>
+      <text x="160" y="81" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">?</text>
+      <circle cx="147" cy="61" r="4" fill="#9fe6ff"/><text x="139" y="54" font-size="11" fill="#eef1ff" text-anchor="end">Pfote</text>
+      <circle cx="122" cy="118" r="2.5" fill="#7fb6d6"/><text x="116" y="132" font-size="11" fill="#8d97c4" text-anchor="end">Wald</text>
+      <circle cx="270" cy="40" r="2" fill="#555c80"/><text x="262" y="34" font-size="11" fill="#8d97c4" text-anchor="end">Steuer</text>
+    </svg>
+    <p>Jeder Tipp wird ein <b>Stern</b> beim Wort, zu dem er am besten passt. Die Ringe zeigen Platz 10, 100 und 1.000. Je näher am Zentrum, desto heißer.</p>
+    <p>Sterne <b>zwischen zwei Zentren</b> passen zu beiden. Tippe einen Farb-Chip oben an, um die Liste nach diesem Wort zu sortieren.</p>
+  </div>
+  <div class="slide">
+    <h2>Taktik &amp; Hinweise</h2>
+    <p><b>Triangulieren:</b> Ein Tipp, der für Blau eiskalt ist, kann für Gold glühen. Jeder Versuch verrät dir also etwas über alle drei.</p>
+    <p><b>💡 Hinweis:</b> verrät ein Wort, das doppelt so nah ist wie dein bester Tipp für das gewählte Geheimwort.</p>
+    <p><b>Wort aufdecken</b> (Menü ☰): Falls du feststeckst. Das Rätsel zählt dann aber nicht als gewonnen.</p>
+    <p>Jeden Tag gibt es ein neues <b>Tagesrätsel</b> für alle, dazu unbegrenzt <b>freie Spiele</b>.</p>
+  </div>
+  <div class="dots" id="dots"></div>
+  <button class="btn primary" id="helpNext">Weiter</button>
+</div></div>
+
+<!-- Statistik / Ergebnis -->
+<div class="modal" id="mStats"><div class="sheet" id="statsBody"></div></div>
+<!-- Menü -->
+<div class="modal" id="mMenu"><div class="sheet" id="menuBody"></div></div>
+
+<script>
+"use strict";
+// ---------- Grundlagen ----------
+const COLORS = ["#4cc9ff", "#ff5fd2", "#ffc94d"], CNAME = ["Blau", "Pink", "Gold"], CEMO = ["🔵", "🟣", "🟡"];
+const EPOCH = new Date(2026, 11, 20);                 // Tagesrätsel #1
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let W, N, D, V, NORM, LOWER, ALIAS, ALIASL, PUZ, FAM;
+
+function toast(t, ms = 1800) {
+  const el = $("#toast"); el.textContent = t; el.classList.add("on");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), ms);
+}
+addEventListener("error", e => { const p = $("#progtxt"); if (p) p.textContent = "Fehler: " + e.message; });
+
+// iOS-Tastatur: App-Höhe an sichtbaren Bereich anpassen
+function fitViewport() {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : innerHeight, t = vv ? vv.offsetTop : 0;
+  document.documentElement.style.setProperty("--vh", h + "px");
+  document.documentElement.style.setProperty("--vt", t + "px");
+}
+if (window.visualViewport) { visualViewport.addEventListener("resize", fitViewport); visualViewport.addEventListener("scroll", fitViewport); }
+addEventListener("resize", fitViewport); fitViewport();
+
+// ---------- Daten laden ----------
+async function fetchBin(url, onp) {
+  const r = await fetch(url); if (!r.ok) throw new Error("Download fehlgeschlagen (" + r.status + ")");
+  const total = +r.headers.get("content-length") || 9000000;
+  if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); onp(1); return new Uint8Array(b); }
+  const rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(Math.min(1, got / total)); }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+}
+async function loadData() {
+  const bar = $("#progbar"), txt = $("#progtxt");
+  const [words, aliases, puz, fams] = await Promise.all([
+    fetch("data/words.txt").then(r => r.text()),
+    fetch("data/aliases.txt").then(r => r.text()),
+    fetch("data/puzzles.json").then(r => r.json()),
+    fetch("data/families.txt").then(r => r.text())
+  ]);
+  const bin = await fetchBin("data/vec.bin", f => { bar.style.width = (f * 100).toFixed(0) + "%"; txt.textContent = "Lade das Wortall … " + Math.round(f * 100) + " %"; });
+  txt.textContent = "Berechne Sternenkarte …";
+  await new Promise(r => setTimeout(r, 20));
+  PUZ = puz; D = puz.dims;
+  W = words.split("\n"); N = W.length;
+  // 6 Bit entpacken: 3 Bytes -> 4 Werte
+  V = new Int8Array(N * D);
+  for (let i = 0, j = 0; j < V.length; i += 3, j += 4) {
+    const p = (bin[i] << 16) | (bin[i + 1] << 8) | bin[i + 2];
+    V[j] = (p >> 18) - 32; V[j + 1] = ((p >> 12) & 63) - 32; V[j + 2] = ((p >> 6) & 63) - 32; V[j + 3] = (p & 63) - 32;
+  }
+  NORM = new Float32Array(N);
+  for (let i = 0; i < N; i++) { let s = 0, b = i * D; for (let k = 0; k < D; k++) { const v = V[b + k]; s += v * v; } NORM[i] = Math.sqrt(s) || 1; }
+  FAM = new Int32Array(N).fill(-1);
+  fams.split("\n").forEach((l, g) => l.split(" ").forEach(x => { if (x) FAM[+x] = g; }));
+  LOWER = new Map(); W.forEach((w, i) => { const l = w.toLowerCase(); if (!LOWER.has(l)) LOWER.set(l, i); });
+  ALIAS = new Map(); ALIASL = new Map();
+  for (const line of aliases.split("\n")) {
+    const t = line.indexOf("\t"); if (t < 0) continue;
+    const a = line.slice(0, t), i = +line.slice(t + 1);
+    ALIAS.set(a, i); const l = a.toLowerCase(); if (!ALIASL.has(l)) ALIASL.set(l, i);
+  }
+}
+
+// ---------- Semantik ----------
+function dot(a, b) { let s = 0; const x = a * D, y = b * D; for (let k = 0; k < D; k++) s += V[x + k] * V[y + k]; return s / (NORM[a] * NORM[b]); }
+function rankTable(t) {
+  const sim = new Float32Array(N), y = t * D;
+  for (let i = 0; i < N; i++) { let s = 0; const x = i * D; for (let k = 0; k < D; k++) s += V[x + k] * V[y + k]; sim[i] = s / NORM[i]; }
+  sim[t] = Infinity;
+  const order = new Uint32Array(N); for (let i = 0; i < N; i++) order[i] = i;
+  order.sort((a, b) => sim[b] - sim[a]);
+  const rank = new Int32Array(N); for (let r = 0; r < N; r++) rank[order[r]] = r + 1;
+  return { rank, order };
+}
+const LN = () => Math.log(N);
+function sameFam(a, b) { return a === b || (FAM[a] >= 0 && FAM[a] === FAM[b]); }
+function heat(r) { return r <= 1 ? 1 : Math.max(0, 1 - Math.log(r) / LN()); }
+function heatClass(r) { return r <= 300 ? "var(--hot)" : r <= 1500 ? "var(--warm)" : "var(--cold)"; }
+
+function resolve(raw) {
+  let s = raw.trim().replace(/\s+/g, "");
+  if (!s) return { err: "" };
+  if (!/^[a-zA-ZäöüÄÖÜß]+$/.test(s)) return { err: "Nur ein Wort, ohne Zahlen oder Zeichen" };
+  const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+  const forms = [s, cap(s), s.toLowerCase(), cap(s.toLowerCase())];
+  const um = s.replace(/ae/g, "ä").replace(/oe/g, "ö").replace(/ue/g, "ü").replace(/Ae/g, "Ä").replace(/Oe/g, "Ö").replace(/Ue/g, "Ü");
+  if (um !== s) forms.push(um, cap(um));
+  if (/ss/.test(s)) forms.push(s.replace(/ss/g, "ß"), cap(s.replace(/ss/g, "ß")));
+  for (const f of forms) {
+    const i = EXACT.get(f); if (i !== undefined) return { i };
+    const a = ALIAS.get(f); if (a !== undefined) return { i: a, via: f };
+  }
+  for (const f of forms) {
+    const l = f.toLowerCase();
+    const i = LOWER.get(l); if (i !== undefined) return { i };
+    const a = ALIASL.get(l); if (a !== undefined) return { i: a, via: f };
+  }
+  return { err: "„" + s + "“ kenne ich nicht" };
+}
+let EXACT;
+
+// ---------- Spielzustand ----------
+let G, R, POS = new Map(), latest = -1, selected = -1, latestAt = 0;
+function dayNumber(d = new Date()) {
+  const a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((a - EPOCH) / 864e5) + 1;
+}
+function newState(mode, targets, day) {
+  return { mode, day, targets, guesses: [], solved: [0, 0, 0], foundAt: [0, 0, 0], revealed: [0, 0, 0], hints: 0, focus: -1, done: 0, counted: 0 };
+}
+function stateKey() { return G.mode === "daily" ? "wg-day-" + G.day : "wg-free"; }
+function save() { store.set(stateKey(), G); store.set("wg-mode", G.mode); }
+function randomTargets() {
+  const T = PUZ.targets;
+  const pick = [];
+  for (let n = 0; pick.length < 3 && n < 5000; n++) {
+    const c = T[Math.floor(Math.random() * T.length)];
+    if (pick.every(p => p !== c && dot(p, c) < 0.2)) pick.push(c);
+  }
+  while (pick.length < 3) pick.push(T[Math.floor(Math.random() * T.length)]);
+  return pick;
+}
+function startGame(mode, fresh) {
+  if (mode === "daily") {
+    const day = Math.max(1, dayNumber());
+    const t = PUZ.days[(day - 1) % PUZ.days.length];
+    G = store.get("wg-day-" + day, null);
+    if (!G || G.targets.join() !== t.join()) G = newState("daily", t, day);
+  } else {
+    G = fresh ? null : store.get("wg-free", null);
+    if (!G) G = newState("free", randomTargets(), 0);
+  }
+  R = G.targets.map(rankTable);
+  POS.clear(); selected = -1;
+  latest = G.guesses.length ? G.guesses[G.guesses.length - 1].i : -1;
+  save(); resetView(); renderAll();
+}
+const nGuesses = () => G.guesses.filter(g => !g.h).length;
+function best(k) { let b = Infinity; for (const g of G.guesses) b = Math.min(b, R[k].rank[g.i]); return b; }
+
+function guess(i, isHint) {
+  if (G.done) { toast("Rätsel beendet – starte ein neues Spiel im Menü ☰"); return false; }
+  for (let k = 0; k < 3; k++) if (i !== G.targets[k] && sameFam(i, G.targets[k])) { i = G.targets[k]; break; }
+  const ex = G.guesses.find(g => g.i === i);
+  if (ex) { latest = i; selected = i; renderAll(); flashRow(i); toast("„" + W[i] + "“ hast du schon"); return false; }
+  G.guesses.push(isHint ? { i, h: 1 } : { i });
+  latest = i; latestAt = performance.now(); selected = -1;
+  const found = [];
+  for (let k = 0; k < 3; k++) if (!G.solved[k] && R[k].rank[i] === 1) { G.solved[k] = 1; G.foundAt[k] = nGuesses(); found.push(k); }
+  if (isHint) G.hints++;
+  found.forEach(k => burst(k));
+  if (found.length) { if (navigator.vibrate) navigator.vibrate([20, 40, 20]); toast("✨ " + CNAME[found[0]] + " gefunden: " + W[i]); }
+  if (G.solved.every(Boolean)) finish();
+  save(); renderAll(); kick(1600);
+  return true;
+}
+function hint(k) {
+  if (G.solved[k]) return;
+  const b = best(k);
+  if (b <= 2) { toast("Näher geht’s per Hinweis nicht – du bist direkt dran!"); return; }
+  let target = b === Infinity ? 500 : Math.max(2, Math.floor(b / 2));
+  const has = new Set(G.guesses.map(g => g.i));
+  const ord = R[k].order;
+  let r = target;
+  const bad = w => has.has(w) || G.targets.some((t, q) => !G.solved[q] && sameFam(w, t));
+  while (r >= 2 && bad(ord[r - 1])) r--;
+  if (r < 2) { r = target; while (r < b && bad(ord[r - 1])) r++; }
+  if (r >= b) { toast("Kein besserer Hinweis verfügbar"); return; }
+  G.focus = k;
+  guess(ord[r - 1], true);
+  toast("💡 " + W[ord[r - 1]] + " – Platz " + r + " für " + CNAME[k]);
+}
+function reveal(k) {
+  if (G.solved[k]) return;
+  G.solved[k] = 1; G.revealed[k] = 1; G.foundAt[k] = 0;
+  if (!G.guesses.some(g => g.i === G.targets[k])) G.guesses.push({ i: G.targets[k], h: 1, r: 1 });
+  latest = G.targets[k];
+  if (G.solved.every(Boolean)) finish();
+  save(); renderAll(); burst(k); kick(1600);
+}
+function finish() {
+  G.done = 1;
+  if (G.mode === "daily" && !G.counted) {
+    G.counted = 1;
+    const st = store.get("wg-stats", { played: 0, won: 0, streak: 0, maxStreak: 0, lastDay: 0, hist: [0, 0, 0, 0, 0], guesses: 0 });
+    st.played++;
+    const won = !G.revealed.some(Boolean);
+    if (won) {
+      st.won++; st.guesses += nGuesses();
+      st.streak = st.lastDay === G.day - 1 ? st.streak + 1 : 1; st.lastDay = G.day;
+      st.maxStreak = Math.max(st.maxStreak, st.streak);
+      st.hist[bucket(nGuesses())]++;
+    } else st.streak = 0;
+    store.set("wg-stats", st);
+  }
+  setTimeout(() => showResult(), 1300);
+}
+const BUCKETS = [[1, 25, "1–25"], [26, 50, "26–50"], [51, 90, "51–90"], [91, 150, "91–150"], [151, 1e9, "150+"]];
+function bucket(n) { return BUCKETS.findIndex(b => n >= b[0] && n <= b[1]); }
+
+// ---------- Oberfläche ----------
+function renderAll() { renderHeader(); renderChips(); renderList(); draw(); }
+function renderHeader() {
+  $("#sub").textContent = G.mode === "daily" ? "Tagesrätsel #" + G.day : "Freies Spiel";
+  $("#nGuess").textContent = nGuesses(); $("#nHint").textContent = G.hints;
+  $("#hintbtn").style.visibility = G.done ? "hidden" : "visible";
+}
+function renderChips() {
+  let h = `<button class="chip all ${G.focus < 0 ? "sel" : ""}" data-f="-1"><span class="lbl">Alle</span></button>`;
+  for (let k = 0; k < 3; k++) {
+    const b = best(k);
+    const lbl = G.solved[k] ? W[G.targets[k]] + (G.revealed[k] ? " 👁" : " ✓") : b === Infinity ? CNAME[k] : "#" + b.toLocaleString("de-DE");
+    h += `<button class="chip ${G.focus === k ? "sel" : ""} ${G.solved[k] ? "done" : ""}" style="--c:${COLORS[k]}" data-f="${k}"><span class="dot"></span><span class="lbl">${lbl}</span></button>`;
+  }
+  $("#chips").innerHTML = h;
+}
+function sortKey(i) {
+  if (G.focus >= 0) return R[G.focus].rank[i];
+  const open = [0, 1, 2].filter(k => !G.solved[k]); const ks = open.length ? open : [0, 1, 2];
+  return Math.min(...ks.map(k => R[k].rank[i]));
+}
+function rowHTML(g, isLast) {
+  const i = g.i;
+  let p = "";
+  for (let k = 0; k < 3; k++) {
+    const r = R[k].rank[i];
+    if (r === 1) { p += `<span class="pill win" style="--c:${COLORS[k]}"><i></i><span>✓</span></span>`; continue; }
+    const dim = G.focus >= 0 && G.focus !== k ? "dim" : "";
+    p += `<span class="pill ${dim}" style="--c:${COLORS[k]};--h:${heatClass(r)};--f:${(heat(r) * 100).toFixed(0)}%"><i></i><span>${r > 9999 ? Math.round(r / 1000) + "k" : r}</span></span>`;
+  }
+  const tag = g.r ? '<span class="tag" style="background:#8d97c4">AUFGEDECKT</span>' : g.h ? '<span class="tag">TIPP</span>' : "";
+  return `<div class="row ${isLast ? "lastrow" : ""}" data-i="${i}"><div class="w">${W[i]}${tag}</div><div class="pills">${p}</div></div>`;
+}
+function renderList() {
+  if (!G.guesses.length) {
+    $("#last").innerHTML = "";
+    $("#list").innerHTML = `<div class="empty">Rate dein erstes Wort.<br>Egal welches – jedes verrät etwas über alle drei.</div>`;
+    return;
+  }
+  const lg = G.guesses.find(g => g.i === latest);
+  $("#last").innerHTML = lg ? rowHTML(lg, true) : "";
+  const arr = G.guesses.slice().sort((a, b) => sortKey(a.i) - sortKey(b.i));
+  $("#list").innerHTML = arr.map(g => rowHTML(g, false)).join("");
+}
+function flashRow(i) {
+  const el = $(`#list .row[data-i="${i}"]`);
+  if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+}
+
+// ---------- Sternenkarte ----------
+const cv = $("#map"), cx = cv.getContext("2d");
+let CW = 0, CH = 0, DPR = 1, bgStars = [], view = { s: 1, x: 0, y: 0 }, animUntil = 0, raf = 0, bursts = [];
+const CENTERS = [-Math.PI / 2, Math.PI / 6, 5 * Math.PI / 6].map(a => [Math.cos(a), Math.sin(a)]);
+function hash(i) { let x = (i + 1) * 2654435761 >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; }
+function orbitR(h) { return h >= 1 ? 0 : 0.26 + 0.84 * Math.pow(1 - h, 1.45); }
+function posOf(i) {
+  if (POS.has(i)) return POS.get(i);
+  const h = [0, 1, 2].map(k => heat(R[k].rank[i]));
+  const ord = [0, 1, 2].sort((a, b) => h[b] - h[a]); const j = ord[0], s = ord[1];
+  const c = CENTERS[j]; const base = Math.atan2(c[1], c[0]);
+  const ang = base + (hash(i) - 0.5) * 2.6;
+  const r = orbitR(h[j]);
+  let x = c[0] + Math.cos(ang) * r, y = c[1] + Math.sin(ang) * r;
+  const lean = Math.max(0, Math.min(1, (h[s] - 0.28) / 0.35)) * 0.55;
+  if (lean > 0 && h[j] < 1) {
+    const cs = CENTERS[s]; let dx = x - cs[0], dy = y - cs[1]; const dl = Math.hypot(dx, dy) || 1; const rs = orbitR(h[s]);
+    const qx = cs[0] + dx / dl * rs, qy = cs[1] + dy / dl * rs;
+    x += (qx - x) * lean; y += (qy - y) * lean;
+  }
+  const p = { x, y, h: h[j], k: j };
+  POS.set(i, p); return p;
+}
+function unit() { return Math.min(CW, CH) / 2 / 2.05; }
+function toScreen(x, y) { const u = unit() * view.s; return [CW / 2 + view.x + x * u, CH / 2 + view.y + y * u]; }
+function resize() {
+  const r = cv.getBoundingClientRect(); DPR = Math.min(3, devicePixelRatio || 1);
+  CW = r.width; CH = r.height; cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  bgStars = Array.from({ length: Math.round(CW * CH / 900) }, () => [rnd() * 3 - 1.5, rnd() * 3 - 1.5, rnd() * 1.1 + 0.2, rnd() * 0.6 + 0.2]);
+  draw();
+}
+new ResizeObserver(resize).observe(cv);
+function resetView() { view = { s: 1, x: 0, y: 0 }; $("#recenter").style.display = "none"; draw(); }
+function kick(ms) { animUntil = Math.max(animUntil, performance.now() + ms); if (!raf) raf = requestAnimationFrame(loop); }
+function loop() { raf = 0; draw(); if (!raf && performance.now() < animUntil) raf = requestAnimationFrame(loop); }
+function burst(k) { bursts.push({ k, t: performance.now() }); kick(1400); }
+
+function draw() {
+  if (!G || !CW) return;
+  const now = performance.now(), u = unit() * view.s;
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cx.clearRect(0, 0, CW, CH);
+  // Hintergrundsterne mit leichter Parallaxe
+  for (const [sx, sy, r, a] of bgStars) {
+    const X = CW / 2 + view.x * 0.3 + sx * Math.max(CW, CH) * 0.5 * (0.7 + view.s * 0.3), Y = CH / 2 + view.y * 0.3 + sy * Math.max(CW, CH) * 0.5 * (0.7 + view.s * 0.3);
+    if (X < -2 || Y < -2 || X > CW + 2 || Y > CH + 2) continue;
+    cx.globalAlpha = a; cx.fillStyle = "#cfd8ff"; cx.fillRect(X, Y, r, r);
+  }
+  cx.globalAlpha = 1;
+  // Nebel und Ringe
+  for (let k = 0; k < 3; k++) {
+    const [X, Y] = toScreen(...CENTERS[k]);
+    const col = COLORS[k], gr = cx.createRadialGradient(X, Y, 0, X, Y, u * 0.95);
+    gr.addColorStop(0, col + (G.solved[k] ? "66" : "40")); gr.addColorStop(0.45, col + "18"); gr.addColorStop(1, col + "00");
+    cx.fillStyle = gr; cx.beginPath(); cx.arc(X, Y, u * 0.95, 0, 7); cx.fill();
+    cx.setLineDash([3, 5]); cx.lineWidth = 1; cx.strokeStyle = col + "40";
+    cx.font = "9px -apple-system,system-ui"; cx.fillStyle = "#8d97c499";
+    for (const r of [10, 100, 1000]) {
+      const rr = orbitR(heat(r)) * u; cx.beginPath(); cx.arc(X, Y, rr, 0, 7); cx.stroke();
+      if (view.s > 0.85 && rr > 14) { const a = Math.atan2(CENTERS[k][1], CENTERS[k][0]) + 2.2; cx.fillText(r, X + Math.cos(a) * rr + 2, Y + Math.sin(a) * rr); }
+    }
+    cx.setLineDash([]);
+  }
+  // Sterne
+  const labels = [];
+  const items = G.guesses.map(g => ({ g, p: posOf(g.i) }));
+  items.sort((a, b) => a.p.h - b.p.h);
+  for (const { g, p } of items) {
+    if (p.h >= 1) continue;
+    const [X, Y] = toScreen(p.x, p.y);
+    if (X < -20 || Y < -20 || X > CW + 20 || Y > CH + 20) continue;
+    const col = COLORS[p.k], size = 1.6 + p.h * 4.2;
+    const gl = cx.createRadialGradient(X, Y, 0, X, Y, size * 3.2);
+    gl.addColorStop(0, col + "aa"); gl.addColorStop(1, col + "00");
+    cx.fillStyle = gl; cx.beginPath(); cx.arc(X, Y, size * 3.2, 0, 7); cx.fill();
+    cx.fillStyle = mix(col, "#ffffff", 0.35 + p.h * 0.4); cx.beginPath(); cx.arc(X, Y, size, 0, 7); cx.fill();
+    if (g.i === latest || g.i === selected) {
+      const live = now - latestAt < 4000, ph = live ? (now / 600) % 1 : 0.6;
+      cx.strokeStyle = "#ffffff" + (g.i === selected ? "ee" : hex2(1 - ph)); cx.lineWidth = 1.5;
+      cx.beginPath(); cx.arc(X, Y, size + 4 + (g.i === selected ? 0 : ph * 10), 0, 7); cx.stroke();
+      if (g.i === latest && now - latestAt < 4000) kick(50);
+    }
+    labels.push({ i: g.i, X, Y, h: p.h, pri: (g.i === selected ? 3 : g.i === latest ? 2 : 0) + p.h, size });
+  }
+  // Zentren
+  for (let k = 0; k < 3; k++) {
+    const [X, Y] = toScreen(...CENTERS[k]);
+    cx.textAlign = "center"; cx.textBaseline = "middle";
+    if (G.solved[k]) {
+      cx.fillStyle = COLORS[k]; cx.beginPath(); cx.arc(X, Y, 7, 0, 7); cx.fill();
+      cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(X, Y, 3, 0, 7); cx.fill();
+      cx.font = "700 15px -apple-system,system-ui"; const t = W[G.targets[k]], w = cx.measureText(t).width;
+      cx.fillStyle = "#070b1acc"; rrect(X - w / 2 - 7, Y + 11, w + 14, 22, 8); cx.fill();
+      cx.fillStyle = COLORS[k]; cx.fillText(t, X, Y + 22.5);
+    } else {
+      cx.strokeStyle = COLORS[k]; cx.lineWidth = 1.5; cx.fillStyle = "#070b1acc";
+      cx.beginPath(); cx.arc(X, Y, 13, 0, 7); cx.fill(); cx.stroke();
+      cx.fillStyle = "#fff"; cx.font = "700 15px -apple-system,system-ui"; cx.fillText("?", X, Y + 1);
+    }
+    cx.textAlign = "left";
+  }
+  // Beschriftungen ohne Überlappung
+  labels.sort((a, b) => b.pri - a.pri);
+  const boxes = CENTERS.map((c, k) => { const [X, Y] = toScreen(...c); return G.solved[k] ? [X - 50, Y - 9, X + 50, Y + 34] : [X - 15, Y - 15, X + 15, Y + 15]; }); let shown = 0;
+  cx.textBaseline = "middle";
+  for (const L of labels) {
+    if (shown >= 14 && L.pri < 2) break;
+    const fs = L.pri >= 2 ? 13 : 11; cx.font = (L.pri >= 2 ? "600 " : "") + fs + "px -apple-system,system-ui";
+    const t = W[L.i], w = cx.measureText(t).width;
+    let x = L.X + L.size + 5, y = L.Y;
+    if (x + w > CW - 4) x = L.X - L.size - 5 - w;
+    const box = [x - 2, y - fs / 2 - 1, x + w + 2, y + fs / 2 + 1];
+    if (boxes.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))) continue;
+    boxes.push(box); shown++;
+    cx.fillStyle = "#070b1aaa"; cx.fillRect(box[0], box[1], box[2] - box[0], box[3] - box[1]);
+    cx.fillStyle = L.pri >= 2 ? "#ffffff" : `rgba(220,226,255,${0.55 + L.h * 0.45})`; cx.fillText(t, x, y);
+  }
+  // Fund-Explosion
+  bursts = bursts.filter(b => now - b.t < 1400);
+  for (const b of bursts) {
+    const t = (now - b.t) / 1400, [X, Y] = toScreen(...CENTERS[b.k]);
+    for (let n = 0; n < 18; n++) {
+      const a = n / 18 * Math.PI * 2, d = 10 + t * u * 0.6;
+      cx.globalAlpha = 1 - t; cx.fillStyle = n % 2 ? "#fff" : COLORS[b.k];
+      cx.beginPath(); cx.arc(X + Math.cos(a) * d, Y + Math.sin(a) * d, 2.4 * (1 - t) + 0.6, 0, 7); cx.fill();
+    }
+    cx.globalAlpha = 1 - t; cx.strokeStyle = COLORS[b.k]; cx.lineWidth = 2; cx.beginPath(); cx.arc(X, Y, 12 + t * u * 0.4, 0, 7); cx.stroke();
+    cx.globalAlpha = 1;
+  }
+  // Tooltip
+  if (selected >= 0 && G.guesses.some(g => g.i === selected)) {
+    const p = posOf(selected); let [X, Y] = toScreen(p.x, p.y); if (p.h >= 1) [X, Y] = toScreen(...CENTERS[p.k]);
+    cx.font = "600 13px -apple-system,system-ui";
+    const parts = [0, 1, 2].map(k => R[k].rank[selected]);
+    const t = W[selected], w = Math.max(cx.measureText(t).width + 16, 150), hgt = 46;
+    let bx = Math.min(Math.max(6, X - w / 2), CW - w - 6), by = Y - hgt - 14; if (by < 6) by = Y + 14;
+    cx.fillStyle = "#151d3df2"; cx.strokeStyle = "#ffffff30"; cx.lineWidth = 1; rrect(bx, by, w, hgt, 10); cx.fill(); cx.stroke();
+    cx.fillStyle = "#fff"; cx.textBaseline = "middle"; cx.fillText(t, bx + 8, by + 13);
+    cx.font = "12px -apple-system,system-ui";
+    let ox = bx + 8;
+    parts.forEach((r, k) => { cx.fillStyle = COLORS[k]; cx.beginPath(); cx.arc(ox + 3, by + 32, 3, 0, 7); cx.fill(); cx.fillStyle = "#c3cae8"; const s = r === 1 ? "✓" : r.toLocaleString("de-DE"); cx.fillText(s, ox + 9, by + 32); ox += cx.measureText(s).width + 22; });
+  }
+}
+function rrect(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
+function mix(a, b, t) { const p = s => [1, 3, 5].map(o => parseInt(s.slice(o, o + 2), 16)); const A = p(a), B = p(b); return "rgb(" + A.map((v, n) => Math.round(v + (B[n] - v) * t)).join(",") + ")"; }
+function hex2(f) { return Math.round(Math.max(0, Math.min(1, f)) * 255).toString(16).padStart(2, "0"); }
+
+// Gesten: Ziehen, Pinch-Zoom, Antippen, Doppeltippen
+const ptr = new Map(); let gest = null, lastTap = 0;
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  gest = { moved: false, t: performance.now(), start: { x: e.clientX, y: e.clientY }, v: { ...view }, pts: [...ptr.values()].map(p => ({ ...p })) };
+});
+cv.addEventListener("pointermove", e => {
+  if (!ptr.has(e.pointerId) || !gest) return;
+  ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const pts = [...ptr.values()];
+  if (pts.length === 1 && gest.pts.length === 1) {
+    const dx = pts[0].x - gest.pts[0].x, dy = pts[0].y - gest.pts[0].y;
+    if (Math.hypot(dx, dy) > 6) gest.moved = true;
+    if (gest.moved) { view.x = gest.v.x + dx; view.y = gest.v.y + dy; }
+  } else if (pts.length >= 2 && gest.pts.length >= 2) {
+    gest.moved = true;
+    const d0 = Math.hypot(gest.pts[0].x - gest.pts[1].x, gest.pts[0].y - gest.pts[1].y) || 1;
+    const d1 = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    const s = Math.max(0.7, Math.min(6, gest.v.s * d1 / d0));
+    const r = cv.getBoundingClientRect();
+    const m0 = { x: (gest.pts[0].x + gest.pts[1].x) / 2 - r.left - CW / 2, y: (gest.pts[0].y + gest.pts[1].y) / 2 - r.top - CH / 2 };
+    const m1 = { x: (pts[0].x + pts[1].x) / 2 - r.left - CW / 2, y: (pts[0].y + pts[1].y) / 2 - r.top - CH / 2 };
+    view.s = s; view.x = m1.x - (m0.x - gest.v.x) * s / gest.v.s; view.y = m1.y - (m0.y - gest.v.y) * s / gest.v.s;
+  } else { gest.pts = pts.map(p => ({ ...p })); gest.v = { ...view }; }
+  $("#recenter").style.display = view.s !== 1 || view.x || view.y ? "grid" : "none";
+  draw();
+});
+function endPtr(e) {
+  if (!ptr.has(e.pointerId)) return;
+  ptr.delete(e.pointerId);
+  if (gest && !gest.moved && ptr.size === 0 && performance.now() - gest.t < 350) {
+    const now = performance.now();
+    if (now - lastTap < 300) { resetView(); lastTap = 0; return; }
+    lastTap = now; tapAt(e.clientX, e.clientY);
+  }
+  if (ptr.size) gest = { moved: true, t: 0, v: { ...view }, pts: [...ptr.values()].map(p => ({ ...p })) };
+}
+cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", endPtr);
+cv.addEventListener("wheel", e => { e.preventDefault(); view.s = Math.max(0.7, Math.min(6, view.s * (e.deltaY < 0 ? 1.12 : 0.89))); $("#recenter").style.display = "grid"; draw(); }, { passive: false });
+function tapAt(x, y) {
+  const r = cv.getBoundingClientRect(); x -= r.left; y -= r.top;
+  let bi = -1, bd = 26;
+  for (const g of G.guesses) {
+    const p = posOf(g.i); const [X, Y] = p.h >= 1 ? toScreen(...CENTERS[p.k]) : toScreen(p.x, p.y);
+    const d = Math.hypot(X - x, Y - y); if (d < bd) { bd = d; bi = g.i; }
+  }
+  selected = bi === selected ? -1 : bi;
+  if (selected >= 0) flashRow(selected);
+  draw();
+}
+$("#recenter").onclick = resetView;
+
+// ---------- Eingabe und Bedienelemente ----------
+const inp = $("#inp");
+$("#form").addEventListener("submit", e => {
+  e.preventDefault();
+  const res = resolve(inp.value);
+  if (res.err !== undefined) {
+    if (res.err) { toast(res.err); inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); }
+    return;
+  }
+  const typed = res.via || W[res.i];
+  if (guess(res.i, false)) {
+    const now = W[G.guesses[G.guesses.length - 1].i];
+    if (typed.toLowerCase() !== now.toLowerCase() && !G.solved.some((v, k) => v && W[G.targets[k]] === now && G.foundAt[k] === nGuesses())) toast("„" + typed + "“ zählt als „" + now + "“");
+  }
+  inp.value = "";
+  document.getElementById("list").scrollTop = 0;
+});
+$("#chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  G.focus = +b.dataset.f; save(); renderChips(); renderList(); $("#list").scrollTop = 0;
+});
+$("#listwrap").addEventListener("click", e => {
+  const row = e.target.closest(".row"); if (!row) return;
+  const i = +row.dataset.i; selected = selected === i ? -1 : i;
+  if (selected >= 0) { const p = posOf(i); if (p.h < 1) { const u = unit() * view.s; const tx = -p.x * u, ty = -p.y * u; if (view.s > 1.2) { view.x = tx; view.y = ty; } } }
+  draw();
+});
+$("#hintbtn").onclick = () => {
+  if (G.done) return;
+  const open = [0, 1, 2].filter(k => !G.solved[k]);
+  if (G.focus >= 0 && !G.solved[G.focus]) return hint(G.focus);
+  if (open.length === 1) return hint(open[0]);
+  openSheet("#mMenu", `<button class="x" data-close>✕</button><h2>💡 Hinweis für …</h2><p>Du bekommst ein Wort, das ungefähr doppelt so nah ist wie dein bisher bester Tipp.</p>` +
+    open.map(k => { const b = best(k); return `<button class="btn cbtn" style="--c:${COLORS[k]}" data-hint="${k}">${CNAME[k]}<span class="d">${b === Infinity ? "Noch kein Tipp" : "Bester Platz: " + b.toLocaleString("de-DE")}</span></button>`; }).join(""));
+};
+function openSheet(sel, html) { if (html != null) $(sel + " .sheet").innerHTML = html; $(sel).classList.add("on"); inp.blur(); }
+function closeSheets() { document.querySelectorAll(".modal.on").forEach(m => m.classList.remove("on")); }
+document.addEventListener("click", e => {
+  if (e.target.matches(".modal")) closeSheets();
+  if (e.target.closest("[data-close]")) closeSheets();
+  const h = e.target.closest("[data-hint]"); if (h) { closeSheets(); hint(+h.dataset.hint); }
+  const rv = e.target.closest("[data-reveal]"); if (rv) {
+    const k = +rv.dataset.reveal;
+    if (rv.dataset.sure) { closeSheets(); reveal(k); }
+    else { rv.dataset.sure = 1; rv.innerHTML = `Wirklich ${CNAME[k]} aufdecken?<span class="d">Nochmal tippen zum Bestätigen</span>`; }
+  }
+  const a = e.target.closest("[data-act]"); if (a) {
+    const act = a.dataset.act; closeSheets();
+    if (act === "daily") startGame("daily");
+    if (act === "free") startGame("free", true);
+    if (act === "freecont") startGame("free", false);
+    if (act === "revealmenu") revealMenu();
+    if (act === "help") openHelp();
+    if (act === "stats") showResult(true);
+    if (act === "share") share();
+  }
+});
+$("#bMenu").onclick = () => {
+  const free = store.get("wg-free", null);
+  openSheet("#mMenu", `<button class="x" data-close>✕</button><h2>Menü</h2>
+    <button class="btn" data-act="daily">📅 Tagesrätsel<span class="d">#${Math.max(1, dayNumber())} – heute für alle gleich</span></button>
+    ${free && !free.done && G.mode !== "free" ? `<button class="btn" data-act="freecont">▶️ Freies Spiel fortsetzen<span class="d">${free.guesses.length} Versuche bisher</span></button>` : ""}
+    <button class="btn" data-act="free">🎲 Neues freies Spiel<span class="d">Drei neue Zufallswörter, so oft du willst</span></button>
+    ${G.done ? "" : `<button class="btn" data-act="revealmenu">👁 Wort aufdecken<span class="d">Wenn du feststeckst – zählt dann nicht als Sieg</span></button>`}
+    <button class="btn" data-act="help">❓ Anleitung</button>`);
+};
+function revealMenu() {
+  const open = [0, 1, 2].filter(k => !G.solved[k]);
+  openSheet("#mMenu", `<button class="x" data-close>✕</button><h2>👁 Wort aufdecken</h2><p>Welches Geheimwort willst du sehen?</p>` +
+    open.map(k => `<button class="btn cbtn" style="--c:${COLORS[k]}" data-reveal="${k}">${CNAME[k]} aufdecken<span class="d">Bester Platz: ${best(k) === Infinity ? "–" : best(k).toLocaleString("de-DE")}</span></button>`).join(""));
+}
+
+// Anleitung
+let slide = 0;
+function openHelp() { slide = 0; showSlide(); openSheet("#mHelp"); }
+function showSlide() {
+  const s = document.querySelectorAll("#mHelp .slide"); s.forEach((el, n) => el.classList.toggle("on", n === slide));
+  $("#dots").innerHTML = [...s].map((_, n) => `<i class="${n === slide ? "on" : ""}"></i>`).join("");
+  $("#helpNext").textContent = slide === s.length - 1 ? "Los geht’s" : "Weiter";
+}
+$("#helpNext").onclick = () => {
+  const n = document.querySelectorAll("#mHelp .slide").length;
+  if (slide < n - 1) { slide++; showSlide(); } else { closeSheets(); store.set("wg-howto", 1); }
+};
+$("#bHelp").onclick = openHelp;
+$("#bStats").onclick = () => showResult(true);
+
+// Statistik & Ergebnis
+function neighbors(k, n) { const out = [], t = G.targets[k]; for (let r = 1; r < N && out.length < n; r++) { const i = R[k].order[r]; if (!sameFam(i, t)) out.push(i); } return out; }
+const plural = (n, a, b) => n + " " + (n === 1 ? a : b);
+function showResult(statsOnly) {
+  const st = store.get("wg-stats", { played: 0, won: 0, streak: 0, maxStreak: 0, hist: [0, 0, 0, 0, 0], guesses: 0 });
+  let h = `<button class="x" data-close>✕</button>`;
+  if (G.done && !(statsOnly && G.mode !== "daily" && false)) {
+    const won = !G.revealed.some(Boolean);
+    h += `<h2>${won ? "🌌 Galaxie entschlüsselt!" : "Rätsel beendet"}</h2>
+      <p>${G.mode === "daily" ? "Tagesrätsel #" + G.day : "Freies Spiel"} · ${plural(nGuesses(), "Versuch", "Versuche")} · ${plural(G.hints, "Hinweis", "Hinweise")}</p>
+      <div class="result">${[0, 1, 2].map(k => `<div style="--c:${COLORS[k]}"><b>${W[G.targets[k]]}</b><span>${G.revealed[k] ? "aufgedeckt" : "bei Versuch " + G.foundAt[k]}</span></div>`).join("")}</div>
+      <p style="margin-bottom:2px"><b>Nächste Nachbarn</b></p>
+      ${[0, 1, 2].map(k => `<div class="nb" style="--c:${COLORS[k]}"><b>${W[G.targets[k]]}:</b> ${neighbors(k, 8).map(i => W[i]).join(", ")}</div>`).join("")}
+      <button class="btn primary" data-act="share">Ergebnis teilen</button>
+      <button class="btn" data-act="free">🎲 Neues freies Spiel</button>`;
+  }
+  const avg = st.won ? Math.round(st.guesses / st.won) : 0, mx = Math.max(1, ...st.hist);
+  const me = G.done && G.mode === "daily" && !G.revealed.some(Boolean) ? bucket(nGuesses()) : -1;
+  h += `<h2 style="margin-top:${G.done ? 22 : 0}px">Statistik</h2><p>Tagesrätsel</p>
+    <div class="stats"><div><b>${st.played}</b><span>Gespielt</span></div><div><b>${st.played ? Math.round(st.won / st.played * 100) : 0}%</b><span>Gelöst</span></div>
+    <div><b>${st.streak}</b><span>Serie</span></div><div><b>${avg || "–"}</b><span>Ø Versuche</span></div></div>
+    <div class="hist">${BUCKETS.map((b, n) => `<div class="hr"><em>${b[2]}</em><div class="bar ${n === me ? "me" : ""}" style="width:${8 + st.hist[n] / mx * 80}%">${st.hist[n]}</div></div>`).join("")}</div>
+    <p style="font-size:13px;color:var(--mute)">Längste Serie: ${st.maxStreak || 0} Tage. Ein neues Tagesrätsel gibt es jeden Tag um Mitternacht.</p>`;
+  openSheet("#mStats", h);
+}
+async function share() {
+  const lines = [`🌌 Wortgalaxie ${G.mode === "daily" ? "#" + G.day : "(frei)"}`,
+    [0, 1, 2].map(k => CEMO[k] + " " + (G.revealed[k] ? "❌" : G.foundAt[k])).join("  "),
+    `${plural(nGuesses(), "Versuch", "Versuche")} · ${G.hints} 💡`, location.origin + location.pathname];
+  const text = lines.join("\n");
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); toast("In die Zwischenablage kopiert"); }
+  } catch (e) {}
+}
+
+// ---------- Start ----------
+(async () => {
+  try {
+    await loadData();
+    EXACT = new Map(); W.forEach((w, i) => { if (!EXACT.has(w)) EXACT.set(w, i); });
+    const mode = store.get("wg-mode", "daily");
+    startGame(mode === "free" && store.get("wg-free", null) && !store.get("wg-free", null).done ? "free" : "daily");
+    $("#loading").style.display = "none";
+    if (!store.get("wg-howto", 0)) openHelp();
+    if (G.done) setTimeout(() => showResult(), 400);
+  } catch (e) {
+    $("#progtxt").textContent = "Konnte nicht laden: " + e.message + " – bitte Internet prüfen und neu öffnen.";
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+})();
+</script>
+</body>
+</html>

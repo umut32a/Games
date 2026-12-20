@@ -24,6 +24,7 @@
   canvas{background:#0e1326;border-radius:14px;border:1px solid #ffffff1f}
   #msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     text-align:center;pointer-events:none;text-shadow:0 2px 8px #000}
+  #go{pointer-events:auto;margin-top:18px;font-size:20px;font-weight:600;padding:12px 34px;border:0;border-radius:14px;background:#46c97f;color:#0e1326}
   #msg h2{margin:0 0 6px;font-size:30px}
   #msg p{margin:0;color:#cfd7f5;font-size:16px}
 </style>
@@ -36,14 +37,20 @@
   </header>
   <div id="stage">
     <canvas id="c"></canvas>
-    <div id="msg"><h2>Snake</h2><p>Tippen zum Starten<br>Wischen zum Lenken</p></div>
+    <div id="msg"><div id="txt"><h2>Snake</h2><p>Wischen zum Lenken</p></div><button id="go">Start</button></div>
   </div>
 </div>
 <script>
 const N = 20;                       // Felder pro Seite
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
 const scoreEl = document.getElementById("score"), bestEl = document.getElementById("best");
-const msg = document.getElementById("msg");
+const msg = document.getElementById("msg"), txt = document.getElementById("txt"), go = document.getElementById("go");
+let overAt = 0;
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r){
+  r = Math.min(r, w/2, h/2);
+  this.moveTo(x+r,y); this.arcTo(x+w,y,x+w,y+h,r); this.arcTo(x+w,y+h,x,y+h,r); this.arcTo(x,y+h,x,y,r); this.arcTo(x,y,x+w,y,r); this.closePath();
+};
+addEventListener("error", e => { txt.innerHTML = "<p>Fehler: " + e.message + "</p>"; msg.style.display = "flex"; });
 let cell = 16, snake, dir, nextDir, food, score, best = 0, timer = null, state = "ready";
 
 try { best = +localStorage.getItem("snake-best") || 0; } catch(e){}
@@ -92,7 +99,8 @@ function tick() {
 function gameOver() {
   clearInterval(timer); state = "over";
   if (score > best) { best = score; bestEl.textContent = best; try { localStorage.setItem("snake-best", best); } catch(e){} }
-  msg.innerHTML = "<h2>Game Over</h2><p>" + score + " Punkte<br>Tippen für neues Spiel</p>";
+  txt.innerHTML = "<h2>Game Over</h2><p>" + score + " Punkte</p>";
+  go.textContent = "Nochmal"; overAt = Date.now();
   msg.style.display = "flex";
 }
 function turn(x, y) {
@@ -114,7 +122,10 @@ function draw() {
 
 // Steuerung: Wischen
 let t0 = null;
-addEventListener("touchstart", e => { const t = e.touches[0]; t0 = {x:t.clientX, y:t.clientY}; }, {passive:true});
+addEventListener("touchstart", e => {
+  const t = e.touches[0]; t0 = {x:t.clientX, y:t.clientY};
+  if (state !== "play" && Date.now() - overAt > 700) start();
+}, {passive:true});
 addEventListener("touchmove", e => {
   if (!t0 || state !== "play") return;
   const t = e.touches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y;
@@ -123,7 +134,7 @@ addEventListener("touchmove", e => {
   t0 = {x:t.clientX, y:t.clientY};
 }, {passive:true});
 addEventListener("touchend", () => { if (state !== "play") { t0 = null; return; } t0 = null; });
-addEventListener("click", e => { if (e.target.closest("a")) return; if (state !== "play") start(); });
+go.addEventListener("click", () => { if (state !== "play") start(); });
 // Steuerung: Tastatur
 addEventListener("keydown", e => {
   const k = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];

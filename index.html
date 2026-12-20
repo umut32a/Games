@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spiele</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spiele">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#141a30">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;min-height:100vh;background:linear-gradient(#141a30,#1c2a50);color:#fff;
+    font-family:-apple-system,system-ui,sans-serif;
+    padding:calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 24px)}
+  h1{margin:0 0 4px;font-size:28px}
+  p.sub{margin:0 0 22px;color:#9aa6cf;font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  a.card{display:block;text-decoration:none;color:inherit;background:#ffffff14;border:1px solid #ffffff1f;
+    border-radius:20px;padding:18px 14px;text-align:center}
+  a.card:active{transform:scale(.97);background:#ffffff22}
+  .emoji{font-size:44px;line-height:1.1}
+  .name{margin-top:8px;font-weight:600;font-size:17px}
+  .best{margin-top:2px;color:#9aa6cf;font-size:13px;min-height:16px}
+</style>
+</head>
+<body>
+<h1>Spiele</h1>
+<p class="sub">Tippen und losspielen</p>
+<div class="grid" id="grid"></div>
+<script>
+// Neues Spiel hinzufügen: einen Eintrag ergänzen, Ordner unter games/<id>/ anlegen.
+const GAMES = [
+  {id:"snake", name:"Snake", emoji:"🐍", scoreKey:"snake-best"}
+];
+const grid = document.getElementById("grid");
+for (const g of GAMES) {
+  let best = "";
+  try { const v = localStorage.getItem(g.scoreKey); if (v) best = "Rekord: " + v; } catch(e){}
+  const a = document.createElement("a");
+  a.className = "card";
+  a.href = "games/" + g.id + "/";
+  a.innerHTML = '<div class="emoji">'+g.emoji+'</div><div class="name">'+g.name+'</div><div class="best">'+best+'</div>';
+  grid.appendChild(a);
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
